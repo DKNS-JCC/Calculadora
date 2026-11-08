@@ -110,6 +110,16 @@ export async function loadAllData(empresaName) {
   }
 }
 
+/** Filamentos y colores de la web (lectura pública): el catálogo de 3DCC. */
+export async function loadCatalogoWeb() {
+  const [f, c] = await Promise.all([
+    supabase.from('filamentos').select('id, material, orden'),
+    supabase.from('colores').select('filamento_id, nombre, hex, orden'),
+  ])
+  _throw(f.error || c.error, 'cargando colores de la web')
+  return { filamentos: f.data || [], colores: c.data || [] }
+}
+
 /* ── Save helpers (targeted writes) ─────────────────────────────────────── */
 
 export async function saveConfig(empresaName, { printers, filament_types, global_config, purge_config }) {

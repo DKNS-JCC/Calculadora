@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import { onAuthChange, getUserEmpresa, logout as firebaseLogout } from './supabase'
 import * as fsService from './supabaseService'
 import { api } from './platform'
-import { isStaleQuote, lastUpdateTs, ORDER_DISCARDED, ORDER_NEW } from './shared/backend.mjs'
+import { catalogoDesdeWeb, isStaleQuote, lastUpdateTs, ORDER_DISCARDED, ORDER_NEW } from './shared/backend.mjs'
 
 export const store = reactive({
   /* ── Auth state ─────────────────────────────────────────────────────────── */
@@ -88,6 +88,23 @@ export const store = reactive({
   async loadApp() {
     const raw = await fsService.loadAllData(this.empresa)
     const hasData = !!(raw.printers || raw.global_config || (raw.orders && raw.orders.length > 0))
+    // Los colores de 3DCC son los de la web: se rehacen al cargar y se guardan
+    // para que el socio vea los mismos. Sin red, se queda el último guardado.
+    if (this.empresa === '3DCC' && hasData) {
+      try {
+        const web = await fsService.loadCatalogoWeb()
+        if (web.colores.length) {
+          const stock = catalogoDesdeWeb(web, raw.filament_stock || [], raw.filament_types || [])
+          if (JSON.stringify(stock) !== JSON.stringify(raw.filament_stock)) {
+            raw.filament_stock = stock
+            fsService.saveInventory(this.empresa, stock).catch((e) =>
+              console.warn('[inventario] no se pudo guardar el catálogo web:', e?.message || e))
+          }
+        }
+      } catch (e) {
+        console.warn('[inventario] colores de la web no disponibles:', e?.message || e)
+      }
+    }
     // Main process normalises + caches the data
     this.appData = await api.initData(hasData ? raw : null, this.empresa)
     // If brand-new empresa, persist defaults to Firestore
@@ -312,7 +329,9 @@ export const store = reactive({
       )
       if (!existe) nuevos.push({ material, color, ajuste_g: 0 })
     }
-    if (nuevos.length && !this.ghostMode) {
+    // En 3DCC el catálogo es el de la web: los colores sueltos de pedidos ya
+    // salen en el Inventario por su gasto.
+    if (nuevos.length && !this.ghostMode && this.empresa !== '3DCC') {
       this.appData.filament_stock = [...stock, ...nuevos]
       try {
         await fsService.saveInventory(this.empresa, this.appData.filament_stock)

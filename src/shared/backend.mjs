@@ -548,6 +548,52 @@ function normalizeOrder(input) {
   return refreshOrderPaymentFields(order)
 }
 
+/* ── Catálogo de colores de la web ─────────────────────────────────────── */
+
+/**
+ * El catálogo de colores de 3DCC es el de la web (tablas filamentos/colores,
+ * admin → Filamentos): el mismo que ven el muestrario y el tasador. Aquí solo
+ * se guarda, por color, el ajuste manual de gramos.
+ *
+ * El material se empareja con los tipos de filamento de la configuración sin
+ * mirar mayúsculas (igual que hace el servidor con los pedidos web), y el
+ * color por nombre. Un color que ya no está en la web se conserva solo si
+ * tiene ajuste_g, para no perder esos gramos.
+ */
+export function catalogoDesdeWeb({ filamentos = [], colores = [] }, stockPrevio = [], filamentTypes = []) {
+  const clave = (material, color) => `${String(material).toLowerCase()}|${String(color).trim().toLowerCase()}`
+  const previo = new Map(stockPrevio.map((s) => [clave(s.material, s.color), s]))
+  const tipoPorMaterial = new Map(filamentTypes.map((t) => [String(t.name).toLowerCase(), t.name]))
+  const filPorId = new Map(filamentos.map((f) => [f.id, f]))
+  const ordenFil = (c) => filPorId.get(c.filamento_id)?.orden ?? 0
+
+  const vistos = new Set()
+  const catalogo = []
+  for (const c of [...colores].sort((a, b) => ordenFil(a) - ordenFil(b) || (a.orden ?? 0) - (b.orden ?? 0))) {
+    const fil = filPorId.get(c.filamento_id)
+    const nombre = String(c.nombre || '').trim()
+    if (!fil || !nombre) continue
+    const material = tipoPorMaterial.get(String(fil.material).toLowerCase()) || String(fil.material)
+    const k = clave(material, nombre)
+    if (vistos.has(k)) continue
+    vistos.add(k)
+    catalogo.push({
+      material,
+      color: nombre,
+      ...(c.hex ? { color_hex: String(c.hex) } : {}),
+      ajuste_g: Math.max(0, Number(previo.get(k)?.ajuste_g) || 0),
+    })
+  }
+  for (const s of stockPrevio) {
+    const k = clave(s.material, s.color)
+    if (!vistos.has(k) && Number(s.ajuste_g) > 0) {
+      vistos.add(k)
+      catalogo.push(s)
+    }
+  }
+  return catalogo
+}
+
 /* ── Data normalisation ────────────────────────────────────────────────── */
 
 export function normalizeData(raw) {

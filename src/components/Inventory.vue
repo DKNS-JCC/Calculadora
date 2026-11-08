@@ -30,6 +30,10 @@ const fmtGramos = (v) => {
     return g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g.toFixed(0)} g`
 }
 
+// En 3DCC los colores se dan de alta en la web (admin → Filamentos); aquí
+// solo se apunta el ajuste de gramos.
+const deLaWeb = computed(() => store.empresa === '3DCC')
+
 const filamentTypes = computed(() => store.appData.filament_types || [])
 const materialOptions = computed(() => filamentTypes.value.map(f => f.name))
 
@@ -165,7 +169,10 @@ const deleteItem = (item) => {
                 <i class="pi pi-box text-surface-400" aria-hidden="true" />
                 <h1 class="text-xl font-bold">Colores</h1>
             </div>
-            <Button label="Nuevo color" icon="pi pi-plus" class="!h-11 lg:!h-9" @click="openNew" />
+            <span v-if="deLaWeb" class="text-sm text-surface-500 dark:text-surface-400">
+                <i class="pi pi-globe mr-1" aria-hidden="true" />Los colores se editan en la web: admin → Filamentos
+            </span>
+            <Button v-else label="Nuevo color" icon="pi pi-plus" class="!h-11 lg:!h-9" @click="openNew" />
         </div>
 
         <!-- Resumen de gasto -->
@@ -201,14 +208,14 @@ const deleteItem = (item) => {
                     <div class="text-[11px] text-violet-500">{{ fmtMoney(item._eur) }}</div>
                 </div>
                 <div class="flex flex-col gap-1 shrink-0">
-                    <template v-if="item._fueraDeCatalogo">
+                    <template v-if="item._fueraDeCatalogo && !deLaWeb">
                         <Button icon="pi pi-plus" text rounded severity="info" class="!w-11 !h-11"
                             :aria-label="`Añadir ${item.color} al catálogo`" @click="adoptarColor(item)" />
                     </template>
-                    <template v-else>
+                    <template v-else-if="!item._fueraDeCatalogo">
                         <Button icon="pi pi-pencil" text rounded severity="secondary" class="!w-11 !h-11"
                             :aria-label="`Editar ${item.color}`" @click="editItem(item)" />
-                        <Button icon="pi pi-trash" text rounded severity="danger" class="!w-11 !h-11"
+                        <Button v-if="!deLaWeb" icon="pi pi-trash" text rounded severity="danger" class="!w-11 !h-11"
                             :aria-label="`Quitar ${item.color}`" @click="deleteItem(item)" />
                     </template>
                 </div>
@@ -252,11 +259,11 @@ const deleteItem = (item) => {
             <Column header="" style="width: 7rem">
                 <template #body="{ data }">
                     <div class="flex gap-1">
-                        <Button v-if="data._fueraDeCatalogo" icon="pi pi-plus" text rounded severity="info"
+                        <Button v-if="data._fueraDeCatalogo && !deLaWeb" icon="pi pi-plus" text rounded severity="info"
                             :aria-label="`Añadir ${data.color} al catálogo`" v-tooltip.top="'Añadir al catálogo'" @click="adoptarColor(data)" />
-                        <template v-else>
+                        <template v-else-if="!data._fueraDeCatalogo">
                             <Button icon="pi pi-pencil" text rounded severity="secondary" :aria-label="`Editar ${data.color}`" @click="editItem(data)" />
-                            <Button icon="pi pi-trash" text rounded severity="danger" :aria-label="`Quitar ${data.color}`" @click="deleteItem(data)" />
+                            <Button v-if="!deLaWeb" icon="pi pi-trash" text rounded severity="danger" :aria-label="`Quitar ${data.color}`" @click="deleteItem(data)" />
                         </template>
                     </div>
                 </template>
@@ -269,16 +276,16 @@ const deleteItem = (item) => {
             <div class="flex flex-col gap-4 py-2">
                 <div class="flex flex-col gap-1">
                     <label for="inv-material" class="text-sm text-surface-400">Material</label>
-                    <Select id="inv-material" v-model="editingItem.material" :options="materialOptions" class="w-full" />
+                    <Select id="inv-material" v-model="editingItem.material" :options="materialOptions" :disabled="deLaWeb" class="w-full" />
                 </div>
                 <div class="flex flex-col gap-1">
                     <label for="inv-color" class="text-sm text-surface-400">Nombre del color</label>
-                    <InputText id="inv-color" v-model="editingItem.color" class="w-full" placeholder="Negro, Azul cielo…" />
+                    <InputText id="inv-color" v-model="editingItem.color" :disabled="deLaWeb" class="w-full" placeholder="Negro, Azul cielo…" />
                 </div>
                 <div class="flex flex-col gap-1">
                     <span class="text-sm text-surface-400">Muestra</span>
                     <div class="flex items-center gap-3">
-                        <ColorPicker v-model="editingItem.color_hex" />
+                        <ColorPicker v-model="editingItem.color_hex" :disabled="deLaWeb" />
                         <span class="text-xs text-surface-400">Se usa para reconocerlo en los desplegables de pedidos.</span>
                     </div>
                 </div>
