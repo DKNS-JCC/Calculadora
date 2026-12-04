@@ -370,15 +370,6 @@ function buildEmailHtml({ order, empresa, copy, senderName, hasLogo, unit, confi
       </div>
     </td></tr>` : '';
 
-  const pendienteNum = Math.max(0, Number(order.precio_final || 0) - Number(order.importe_pagado || 0));
-  const showPayCta = !!order.stripe_payment_url && pendienteNum > 0 && (copy.eyebrow === 'CONFIRMACIÓN' || copy.eyebrow === 'LISTO');
-  const payCtaSection = showPayCta ? `
-    <tr><td style="padding:14px 32px 4px;text-align:center;">
-      <a href="${escapeHtml(order.stripe_payment_url)}" style="display:inline-block;background:${brand};color:#fff;text-decoration:none;font:600 14px/1 -apple-system,Segoe UI,sans-serif;padding:14px 26px;border-radius:12px;box-shadow:0 4px 12px ${brand}33;">
-        Pagar pendiente · ${fmtMoney(pendienteNum, unit)}
-      </a>
-    </td></tr>` : '';
-
   const contactSection = buildContactButtons(config, order, copy);
 
   const customFooter = String(config.email_footer_note || '').trim();
@@ -427,7 +418,6 @@ function buildEmailHtml({ order, empresa, copy, senderName, hasLogo, unit, confi
         </td></tr>
 
         ${nextStepSection}
-        ${payCtaSection}
         ${contactSection}
 
         <!-- FOOTER -->
@@ -579,7 +569,6 @@ async function sendTestEmail({ config, empresa, to }) {
     precio_final: 19.95,
     importe_pagado: 0,
     cantidad: 1,
-    stripe_payment_url: '',
   };
 
   const copy = STATUS_COPY['Aceptado'];
