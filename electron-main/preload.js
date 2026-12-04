@@ -19,7 +19,6 @@ contextBridge.exposeInMainWorld('api', {
   addManualOrderPayment: (params) => ipcRenderer.invoke('orders:add-manual-payment', params),
   removeOrderPaymentRecord: (params) => ipcRenderer.invoke('orders:remove-payment-record', params),
   duplicateOrder: (orderId) => ipcRenderer.invoke('orders:duplicate', orderId),
-  generateOrderPaymentLink: (params) => ipcRenderer.invoke('orders:generate-payment-link', params),
 
   // Email notifications
   sendOrderStatusEmail: (params) => ipcRenderer.invoke('mail:send-status', params),

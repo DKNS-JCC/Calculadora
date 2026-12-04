@@ -320,7 +320,6 @@ const selectPdfFolder = async () => {
             <Tab value="1"><i class="pi pi-print mr-2" />Impresoras</Tab>
             <Tab value="2"><i class="pi pi-palette mr-2" />Materiales</Tab>
             <Tab value="3"><i class="pi pi-sync mr-2" />Purgas</Tab>
-            <Tab value="4"><i class="pi pi-credit-card mr-2" />Stripe</Tab>
             <Tab value="5"><i class="pi pi-envelope mr-2" />Notificaciones</Tab>
             <Tab value="6"><i class="pi pi-id-card mr-2" />Marca / PDF</Tab>
         </TabList>
@@ -469,28 +468,6 @@ const selectPdfFolder = async () => {
             <!-- Purge Matrix -->
             <TabPanel value="3">
                 <PurgeMatrix />
-            </TabPanel>
-
-            <!-- Stripe -->
-            <TabPanel value="4">
-                <div class="max-w-xl flex flex-col gap-4 pt-2">
-                    <Message severity="info" :closable="false">
-                        Configura tu clave API de Stripe para generar enlaces de pago.
-                    </Message>
-                    <div class="flex flex-col gap-1">
-                        <label class="text-sm font-medium">Secret Key</label>
-                        <InputText v-model="config.stripe_secret_key" class="w-full" type="password" />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <label class="text-sm font-medium">URL Éxito</label>
-                        <InputText v-model="config.stripe_success_url" class="w-full" />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <label class="text-sm font-medium">URL Cancelación</label>
-                        <InputText v-model="config.stripe_cancel_url" class="w-full" />
-                    </div>
-                    <Button label="Guardar" icon="pi pi-save" @click="saveConfig" class="w-fit" />
-                </div>
             </TabPanel>
 
             <!-- Email notifications -->

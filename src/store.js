@@ -709,14 +709,6 @@ export const store = reactive({
     return { ok: true, order: merged, pendingAfter: merged?.importe_pendiente }
   },
 
-  async generatePaymentLink(params) {
-    if (this.ghostMode) return
-    const res = await api.generateOrderPaymentLink(structuredClone(params))
-    this._applyOrdersUpdate(res.data.orders)
-    await this._persistOrder(res.order)
-    return res
-  },
-
   async duplicateOrder(orderId) {
     if (this.ghostMode) return
     const res = await api.duplicateOrder(orderId)

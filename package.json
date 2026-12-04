@@ -39,8 +39,7 @@
     "electron-log": "^5.2.4",
     "electron-updater": "^6.8.3",
     "nodemailer": "^8.0.7",
-    "pdfkit": "^0.17.2",
-    "stripe": "^18.5.0"
+    "pdfkit": "^0.17.2"
   },
   "devDependencies": {
     "firebase-admin": "^13.0.0",

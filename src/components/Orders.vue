@@ -60,10 +60,8 @@ const mobileOrderActions = computed(() => {
         { label: 'Avanzar', icon: 'pi pi-step-forward', disabled: bloqueado, run: advanceStatusFast },
         { label: 'Modificar', icon: 'pi pi-pencil', disabled: bloqueado, run: openModifyDialog },
         { label: 'Ticket', icon: 'pi pi-file', disabled: !o, run: () => generateOrderTicket('cliente') },
-        { label: 'Cobro', icon: 'pi pi-wallet', disabled: bloqueado, run: openLinkDialog },
         { label: 'Duplicar', icon: 'pi pi-copy', disabled: bloqueado, run: duplicateOrder },
         { label: o?.archived ? 'Recuperar' : 'Archivar', icon: o?.archived ? 'pi pi-arrow-up-right-and-arrow-down-left-from-center' : 'pi pi-inbox', disabled: bloqueado, run: toggleArchive },
-        { label: 'Copiar link', icon: 'pi pi-link', disabled: !o?.stripe_payment_url, run: copyGeneratedLink },
         { label: 'Enviado', icon: 'pi pi-send', disabled: bloqueado, run: markSent },
     ]
 })
@@ -93,13 +91,12 @@ const ticketLoading = ref(false)
 const toast = useToast()
 const confirmDlg = useConfirm()
 const { state: emailConfirmState, ask: askEmailConfirm, answer: answerEmailConfirm } = useEmailConfirm()
-const linkDialog = reactive({ visible: false, pending: 0, amount: 0 })
 const showArchived = ref(localStorage.getItem('orders_show_archived') === 'true')
 const filterStatus = ref(null)  // null = todos, 'Pendiente' | 'Parcial' | 'Pagado'
 const compactMode = ref(localStorage.getItem('orders_compact') === 'true')
 const pendingDelete = reactive({ order: null, timer: null })
 
-const PAYMENT_METHODS = ['Efectivo', 'Bizum', 'Transferencia', 'Stripe', 'Otro']
+const PAYMENT_METHODS = ['Efectivo', 'Bizum', 'Transferencia', 'Otro']
 // Mismo orden que pedido_estados en Supabase (vocabulario común con la web).
 const ORDER_STATUS = [
     'Nuevo',
@@ -639,17 +636,6 @@ const exportCsv = () => {
     toast.add({ severity: 'success', summary: 'CSV exportado', detail: `${ordersForTable.value.length} pedidos`, life: 2500 })
 }
 
-const copyGeneratedLink = async () => {
-    const url = selectedOrder.value?.stripe_payment_url
-    if (!url) return
-    try {
-        await api.copyText(url)
-        toast.add({ severity: 'success', summary: 'Link copiado', detail: 'Enlace de pago copiado al portapapeles', life: 2200 })
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Error', detail: e.message, life: 3000 })
-    }
-}
-
 const attachImage = async () => {
     if (!api?.openImageFilePicker) return
     try {
@@ -732,34 +718,6 @@ const removePaymentRecord = async (payment) => {
     })
 }
 
-const openLinkDialog = () => {
-    if (!selectedOrder.value) return
-    const order = selectedOrder.value
-    const pending = Math.max(0, Number(order.precio_final) - Number(order.importe_pagado || 0))
-    linkDialog.pending = pending
-    linkDialog.amount = pending > 0 ? pending : 1
-    linkDialog.visible = true
-}
-
-const generateLink = async () => {
-    if (!selectedOrder.value) return
-    linkDialog.visible = false
-    try {
-        const res = await store.generatePaymentLink({ orderId: selectedOrder.value.id, amountToCharge: linkDialog.amount })
-        syncSelection(selectedOrder.value.id)
-        toast.add({ severity: 'success', summary: 'Link generado', detail: 'Cópialo con el botón de enlace', life: 3000 })
-        confirmDlg.require({
-            message: `¿Abrir el enlace en el navegador?`,
-            header: 'Enlace generado',
-            icon: 'pi pi-external-link',
-            acceptLabel: 'Abrir',
-            rejectLabel: 'Cerrar',
-            accept: () => api.openUrl(res.url)
-        })
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Error', detail: e.message, life: 3500 })
-    }
-}
 
 const markAsLoss = () => {
     if (!selectedOrder.value) return
@@ -1237,8 +1195,6 @@ const saveModify = async () => {
                 <Button icon="pi pi-send" severity="warn" size="small" rounded text v-tooltip.bottom="'Enviado'" @click="markSent" :disabled="!selectedOrder || isPartnerOrder" />
                 <Button icon="pi pi-step-forward" severity="success" size="small" rounded text v-tooltip.bottom="'Avanzar estado'" @click="advanceStatusFast" :disabled="!selectedOrder || isPartnerOrder" />
                 <Button icon="pi pi-pencil" severity="info" size="small" rounded text v-tooltip.bottom="'Modificar'" @click="openModifyDialog" :disabled="!selectedOrder || isPartnerOrder" />
-                <Button icon="pi pi-wallet" severity="help" size="small" rounded text v-tooltip.bottom="'Link Pago'" @click="openLinkDialog" :disabled="!selectedOrder || isPartnerOrder" />
-                <Button icon="pi pi-link" severity="secondary" size="small" rounded text v-tooltip.bottom="'Copiar link'" @click="copyGeneratedLink" :disabled="!selectedOrder?.stripe_payment_url || isPartnerOrder" />
                 <Divider layout="vertical" class="mx-1 !h-6 self-center" />
                 <Button icon="pi pi-file" severity="secondary" size="small" rounded text v-tooltip.bottom="'Ticket Cliente'" @click="generateOrderTicket('cliente')" :disabled="!selectedOrder" :loading="ticketLoading" />
                 <Button icon="pi pi-file-plus" severity="secondary" size="small" rounded text v-tooltip.bottom="'Ticket Empresa'" @click="generateOrderTicket('empresa')" :disabled="!selectedOrder" :loading="ticketLoading" />
@@ -2122,22 +2078,6 @@ const saveModify = async () => {
                     <Button label="Guardar Cambios" icon="pi pi-save" severity="success" @click="saveModify" :loading="modifyLoading" :disabled="!modifyPreview" />
                 </div>
             </div>
-        </template>
-    </Dialog>
-
-    <!-- ═══ Link amount Dialog ═══ -->
-    <Dialog v-model:visible="linkDialog.visible" modal header="Generar enlace de pago" :style="{ width: 'min(90vw, 26rem)' }">
-        <div class="flex flex-col gap-4 p-1">
-            <div class="text-sm text-surface-500">Pendiente: <strong>{{ fmt(linkDialog.pending) }}</strong></div>
-            <div class="flex flex-col gap-1 min-w-0">
-                <label class="text-xs text-surface-500 uppercase tracking-wider font-semibold">Importe a cobrar</label>
-                <CampoNumero v-model="linkDialog.amount" :min="0.01" :min-decimales="2" :max-decimales="2" :unidad="unit" />
-                <small class="text-surface-400">Puede ser mayor que el pendiente (incluye propina)</small>
-            </div>
-        </div>
-        <template #footer>
-            <Button label="Cancelar" severity="secondary" text @click="linkDialog.visible = false" />
-            <Button label="Generar enlace" icon="pi pi-wallet" severity="help" @click="generateLink" :disabled="!linkDialog.amount || linkDialog.amount <= 0" />
         </template>
     </Dialog>
 

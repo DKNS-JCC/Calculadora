@@ -2,9 +2,7 @@
  * Shared business logic — ÚNICA FUENTE DE VERDAD.
  *
  * Este módulo corre tanto en el proceso main de Electron (PC) como en el
- * navegador (Capacitor/Web). Solo computación pura: sin fs, path, PDFKit
- * ni Stripe. La parte Stripe (requiere Node) vive en electron-main/backend.js,
- * que reexporta este módulo y añade generateStripePaymentLink.
+ * navegador (Capacitor/Web). Solo computación pura: sin fs, path ni PDFKit.
  *
  * ⚠️ No dupliques lógica de negocio en electron-main: cualquier cambio aquí
  * aplica automáticamente a PC y móvil.
@@ -394,9 +392,6 @@ export function createDefaultData() {
       postproc_cost_h: 15,
       money_unit: '€',
       precio_minimo: 3,
-      stripe_secret_key: '',
-      stripe_success_url: 'https://example.com/pago-exitoso',
-      stripe_cancel_url: 'https://example.com/pago-cancelado',
       pdf_default_path: '',
       brand_color: '#3b82f6',
       // PDF branding (client quote). Empty values fall back to the
@@ -502,8 +497,6 @@ function normalizeOrder(input) {
     urgencia_nivel: String(input?.urgencia_nivel || 'Normal'),
     urgencia_rate: Number(input?.urgencia_rate || 0),
     recargo_urgencia: roundMoney(input?.recargo_urgencia || 0),
-    stripe_payment_url: String(input?.stripe_payment_url || ''),
-    stripe_session_id: String(input?.stripe_session_id || ''),
     importe_pagado: roundMoney(input?.importe_pagado || 0),
     estado: normalizeEstado(input?.estado),
     cliente_email: String(input?.cliente_email || '').trim(),
@@ -912,8 +905,6 @@ export function calculateBudget(data, payload) {
     markup_label: payload.markup || 'Normal (230%)',
     coste_bruto_impresion: subtotalAfectableError(bd),
     beneficio_neto: precio - subtotalAfectableError(bd),
-    stripe_payment_url: '',
-    stripe_session_id: '',
     importe_pagado: 0,
     cantidad,
     precio_unitario: roundMoney(precio / cantidad),
@@ -951,8 +942,6 @@ export function saveOrderFromResult(data, resultInfo) {
     urgencia_nivel: info.urgencia_nivel || 'Normal',
     urgencia_rate: Number(info.urgencia_rate || 0),
     recargo_urgencia: Number(info.recargo_urgencia || 0),
-    stripe_payment_url: info.stripe_payment_url || '',
-    stripe_session_id: info.stripe_session_id || '',
     importe_pagado: roundMoney(info.importe_pagado || 0),
     estado: 'Presupuesto enviado',
     cliente_email: String(info.cliente_email || '').trim(),
@@ -1219,8 +1208,6 @@ export function duplicateOrder(data, orderId) {
     importe_pagado: 0,
     payment_history: [],
     notif_history: [],
-    stripe_payment_url: null,
-    stripe_session_id: null,
     archived: false,
   })
   data.orders.push(newOrder)
@@ -1267,13 +1254,6 @@ export function removeOrderPaymentRecord(data, params) {
   refreshOrderPaymentFields(order)
 
   return { ok: true, removed, pendingAfter: order.importe_pendiente, order }
-}
-
-/* ── Stripe (requires server-side — throws on web/mobile) ──────────────── */
-
-export function currencyFromUnit(unit) {
-  const map = { '€': 'eur', EUR: 'eur', '$': 'usd', USD: 'usd', '£': 'gbp', GBP: 'gbp' }
-  return map[String(unit || '').trim()] || 'eur'
 }
 
 /* ── Tickets (text output) ─────────────────────────────────────────────── */

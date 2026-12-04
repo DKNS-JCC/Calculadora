@@ -132,15 +132,6 @@ const webApi = {
     return { ...result, data: cachedData }
   },
 
-  async generateOrderPaymentLink(_params) {
-    // Stripe requires a server-side key — not available in browser.
-    // On mobile, users should set up a cloud function or use the desktop app.
-    throw new Error(
-      'La generación de enlaces de pago con Stripe no está disponible en la versión móvil. ' +
-      'Usa la app de escritorio o configura una Cloud Function.',
-    )
-  },
-
   /* ── Email (not available outside Electron) ─── */
   async sendOrderStatusEmail() {
     return { ok: false, skipped: true, reason: 'El envío de correos sólo está disponible en la app de escritorio.' }

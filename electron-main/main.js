@@ -17,7 +17,6 @@ const {
   recalculateOrder,
   addManualOrderPayment,
   removeOrderPaymentRecord,
-  generateStripePaymentLink,
   updateCalcState,
   getTickets,
   createDefaultData,
@@ -266,12 +265,6 @@ ipcMain.handle('orders:add-manual-payment', async (_evt, params) => {
 ipcMain.handle('orders:remove-payment-record', async (_evt, params) => {
   const result = removeOrderPaymentRecord(cachedData, params);
   return { ...result, data: cachedData };
-});
-
-ipcMain.handle('orders:generate-payment-link', async (_evt, params) => {
-  const result = await generateStripePaymentLink(cachedData, params);
-  const order = cachedData.orders.find((o) => o.id === params.orderId);
-  return { ...result, order, data: cachedData };
 });
 
 /* ── Email notifications ────────────────────────────────────────────────── */
